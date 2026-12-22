@@ -1,0 +1,51 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Intro from '../../components/Intro.astro';
+import Crystal from '../../components/Crystal.astro';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import { localizedPaths, publications, type Lang } from '../../config';
+import { entriesFor, slug, href, formatDate } from '../../lib/entries';
+export const getStaticPaths = localizedPaths;
+interface Props { lang:Lang }
+const {lang} = Astro.props;
+const zh = lang==='zh';
+const title = zh?'研究':'Research';
+const description = zh?'从一个晶胞开始，观察材料里的对称性、近邻关系和原子排布。':'Start with a unit cell and explore symmetry, nearest neighbours and atomic arrangements in materials.';
+const notes = (await entriesFor(lang)).filter(e=>['reading-a-crystal','fractional-coordinates','a-useful-plot','reading-log'].includes(slug(e)));
+---
+<Layout {lang} {title} {description} cover="ice">
+  <div class="wrap">
+    <Intro {title} {description}/>
+    <Crystal {lang}/>
+    <section class="block">
+      <h2 class="headline">{zh?'研究笔记':'Research notes'}</h2>
+      <div>
+        {notes.map(e=><a href={href(e)} class="row">
+          <time datetime={e.data.date.toISOString()}>{formatDate(e.data.date,lang)}</time>
+          <h3>{e.data.title}</h3>
+          <ArrowRight size={20} class="jump"/>
+        </a>)}
+      </div>
+    </section>
+    <section class="block">
+      <h2 class="headline">{zh?'论文与成果':'Publications'}</h2>
+      <div>
+        {publications.length ? publications.map(p=><a class="row" href={p.url}>
+          <span>{p.year} · {p.venue}</span>
+          <h3>{p.title}</h3><ArrowUpRight size={20}/>
+        </a>) : <p>{zh?'目前公开的是研究笔记和教学模型。本站暂无正式论文条目。':'This collection currently includes research notes and a teaching model. No publications are listed here yet.'}</p>}
+      </div>
+    </section>
+  </div>
+</Layout>
+<style>
+  section { display:grid; grid-template-columns: 1fr 2fr; gap:36px; align-items:start; }
+  .row { display:grid; grid-template-columns:1fr auto; gap:8px 16px; align-items:center; border-bottom:1px solid var(--line); padding:24px 0; }
+  .row:first-child { padding-top:0; }
+  .row:hover h3 { color:var(--accent); }
+  h3 { font-size:clamp(20px,2vw,25px); line-height:1.5; font-weight:580; }
+  time,span { color:var(--muted); font-size:14px; grid-column:1/-1; }
+  p { color:var(--muted); line-height:1.85; font-size:17px; }
+  @media(max-width:760px) { section { grid-template-columns:1fr; gap:26px; } }
+</style>

@@ -1,0 +1,145 @@
+---
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import ArrowDown from '@lucide/astro/icons/arrow-down';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import { local, site, type Lang } from '../config';
+interface Props { lang: Lang }
+const {lang} = Astro.props;
+const zh = lang === 'zh';
+const scenes = [
+  ['ridge', zh ? '晨光中的雪岭' : 'First light on a snowy ridge'],
+  ['pine', zh ? '云雾中的松林' : 'Pines in the mist'],
+  ['dune', zh ? '暮色中的沙丘' : 'Dunes at dusk']
+];
+---
+<section class="hero" aria-label={zh ? '个人主页' : 'Introduction'} data-scene="ridge">
+  <div class="scenery" aria-hidden="true">
+    {scenes.map(([id,label],i) => <img class:list={{visible:i===0}} data-name={id} data-label={label}
+      src={i===0 ? '/images/ridge.webp' : undefined} data-src={`/images/${id}.webp`} width="1672" height="941" alt="" fetchpriority={i===0 ? 'high' : 'low'} />)}
+  </div>
+  <div class="hero-copy">
+    <h1 lang="en">Explore. <span>Think. <em>Create.</em></span></h1>
+    {zh ? <p>你好，我是 <strong>{site.author}</strong>。<span>这里记录我的材料研究、技术探索与日常思考。</span></p>
+      : <p>I'm <strong>{site.author}</strong>. <span>I write about materials, technology and ideas in progress.</span></p>}
+    <div class="hero-links">
+      <a class="pill" href={local(lang,'blog/')}>{zh ? '阅读博客' : 'Read the blog'} <ArrowRight size={17} stroke-width={1.8}/></a>
+      <a class="text-link" href={local(lang,'about/')}>{zh ? '关于我' : 'About me'} <ArrowUpRight size={17} stroke-width={1.8}/></a>
+    </div>
+  </div>
+  <div class="hero-bottom wide">
+    <a class="explore" href="#selected"><ArrowDown size={20} stroke-width={1.6} /> {zh ? '向下探索' : 'Scroll to explore'}</a>
+    <div class="switch" role="group" aria-label={zh ? '切换风景' : 'Change landscape'}>
+      <span class="nums" aria-hidden="true"><span id="frame-count">01</span><i></i>03</span>
+      <span class="sr-only" id="scene-name" aria-live="polite">{scenes[0][1]}</span>
+      <button aria-label={zh ? '上一幅风景' : 'Previous landscape'}><ArrowLeft size={19} stroke-width={1.6}/></button>
+      <button aria-label={zh ? '下一幅风景' : 'Next landscape'}><ArrowRight size={19} stroke-width={1.6}/></button>
+    </div>
+  </div>
+</section>
+<script>
+  const hero = document.querySelector<HTMLElement>('.hero')!;
+  const pictures = Array.from(hero.querySelectorAll<HTMLImageElement>('img'));
+  const [prev,next] = hero.querySelectorAll('button');
+  const name = hero.querySelector<HTMLElement>('#scene-name')!;
+  let position = 0;
+  const prepare = (index: number) => {
+    const img = pictures[index];
+    if (!img.src) img.src = img.dataset.src!;
+    return img;
+  };
+  async function change(direction: number) {
+    position = (position + direction + pictures.length) % pictures.length;
+    const img = prepare(position);
+    try { await img.decode(); } catch { return; }
+    if (img !== pictures[position]) return;
+    pictures.forEach(p => p.classList.toggle('visible', p === img));
+    hero.dataset.scene = img.dataset.name;
+    hero.style.setProperty('--frame',String(position + 1));
+    hero.querySelector('#frame-count')!.textContent = '0' + (position+1);
+    name.textContent = img.dataset.label!;
+  }
+  for (const [button,dir] of [[prev,-1],[next,1]] as const) {
+    button.onclick = () => change(dir);
+    button.onpointerenter = () => prepare((position + dir + pictures.length) % pictures.length);
+  }
+  hero.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') change(e.key === 'ArrowLeft' ? -1 : 1);
+  });
+  let start: Touch | undefined;
+  hero.addEventListener('touchstart',e => {start = e.touches.length === 1 ? e.touches[0] : undefined;},{passive:true});
+  hero.addEventListener('touchend',e => {
+    if (!start) return;
+    const dx = e.changedTouches[0].clientX - start.clientX;
+    if (Math.abs(dx)>58 && Math.abs(dx)>2*Math.abs(e.changedTouches[0].clientY - start.clientY)) change(dx<0 ? 1 : -1);
+    start = undefined;
+  },{passive:true});
+</script>
+<style>
+  .hero { --sky:#c8d7ed; position: relative; isolation: isolate; height: 100svh; min-height: 635px; max-height: 1200px; text-align:center; overflow: hidden; }
+  .hero[data-scene=pine] { --sky: #f1dfd3; }
+  .hero[data-scene=dune] { --sky: #c6dde9; }
+  .scenery, .scenery::after, .scenery img { position:absolute; inset:0; width:100%; height:100%; }
+  .scenery { z-index:-1; background:var(--sky); transition: background-color .6s; }
+  .scenery img { object-fit:cover; object-position: 50% 64%; opacity: 0; transition: opacity .7s ease; }
+  .scenery img.visible { opacity: 1; }
+  @supports (animation-timeline: scroll()) {
+    @media(prefers-reduced-motion:no-preference) {
+      .scenery { animation: drift linear both; animation-timeline: scroll(root); animation-range: 0 100svh; }
+      @keyframes drift { to { transform: translateY(8%) scale(1.035); } }
+    }
+  }
+  .scenery::after { content:''; background:linear-gradient(180deg, #f3f8ff1a, transparent 54%, transparent 74%, #08142383); }
+  :global([data-theme=dark]) .scenery::after { background: linear-gradient(180deg, #06152cdf, #102035bf 37%, #0a152c42 65%, #040b19b0); }
+  .hero-copy { position: absolute; top: 30.5%; transform: translateY(-50%); width: 100%; padding-inline: 18px; animation: arrive .9s var(--ease) both; }
+  @keyframes arrive { from { opacity:.25; transform: translateY(calc(-50% + 14px)); } }
+  .hero h1 { font-size:clamp(60px,7.1vw,114px); font-weight:610; line-height:1.08; letter-spacing:-.04em; }
+  h1 span { white-space:nowrap; }
+  em { font-family:var(--serif); font-size:1.16em; font-weight:400; line-height:.82; letter-spacing:-.025em; }
+  .hero-copy p { margin-top: clamp(18px,2.6vh,32px); font-size:clamp(16px,1.24vw,20px); font-weight:420; line-height:1.7; letter-spacing:.015em; }
+  .hero-copy p:lang(en) { letter-spacing: -.01em; }
+  strong { font-weight:610; }
+  .hero-links { display:flex; justify-content:center; align-items:center; gap:32px; margin-top:clamp(24px,3.6vh,40px); }
+  .hero-links .text-link { gap:5px; }
+  .hero-links .text-link:hover { color:inherit; }
+  .hero-links .text-link:hover :global(svg) { transform:translate(2px,-2px); }
+  .hero-bottom { position:absolute; bottom:clamp(24px,4.8vh,62px); left:0; right:0; display:flex; align-items:center; justify-content:space-between; color:white; }
+  .explore,.switch,.nums { display:flex; align-items:center; gap:11px; }
+  .explore { font-size:14px; font-weight:480; min-height:44px; letter-spacing:.05em; }
+  .explore :global(svg) { transition:transform .25s var(--ease); }
+  .explore:hover :global(svg) { transform:translateY(4px); }
+  .switch button { width:44px; height:44px; border:1px solid #ffffff99; border-radius:50%; display:grid; place-items:center; transition:background .2s,color .2s; }
+  .switch button:hover { color:#131e2d; background:white; }
+  .hero-bottom :focus-visible { outline-color:white; }
+  .nums { font-size:13px; font-weight:520; gap:14px; margin-right:14px; letter-spacing:.03em; }
+  .nums i { display:block; width:76px; height:2px; background:#ffffff54; }
+  .nums i::before { content:''; height:100%; background:white; display:block; width:calc(var(--frame,1)*100% / 3); transition:width .45s var(--ease); }
+  @media(min-aspect-ratio: 19/10) {
+    .scenery img { object-position: 50% 52%; height: 100%; object-fit:fill; }
+    .hero-copy { top: 31%; }
+    .hero h1 { font-size:min(7vw,12vh); }
+  }
+  @media(max-width:960px) {
+    .hero h1 { font-size: 8.1vw; }
+    .hero-copy p { font-size:16px; }
+  }
+  @media(max-aspect-ratio: 1/1) {
+    .scenery img { top:auto; height:82%; object-position:55% 60%; mask-image:linear-gradient(transparent, black 20%); }
+  }
+  @media(max-width:720px) {
+    .hero-copy { top:31.5%; }
+    .hero h1 { font-size:clamp(44px,13.7vw,76px); line-height:1.02; }
+    h1 span { display:block; }
+    .hero-copy p { margin-top:20px; font-size:15px; line-height:1.8; }
+    .hero-copy p span { display:block; }
+    .hero-links { gap:24px; margin-top:22px; }
+    .pill { min-height:44px; font-size:14px; padding:0 20px; }
+    .nums { font-size:12px; margin-right:5px; gap:9px; }
+    .nums i { width:42px; }
+    .switch { gap:8px; }
+    .explore { gap:6px; font-size:13px; }
+    .hero-bottom { bottom: max(24px,env(safe-area-inset-bottom)); }
+  }
+  @media(max-aspect-ratio: 2/3) { .scenery img { height:73%; object-position:58% 50%; } }
+  @media(max-width:399px) { .hero-copy p { font-size:14px; } .nums { display:none; } }
+</style>

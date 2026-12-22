@@ -1,0 +1,112 @@
+---
+import Search from '@lucide/astro/icons/search';
+import Moon from '@lucide/astro/icons/moon';
+import Sun from '@lucide/astro/icons/sun';
+import Globe from '@lucide/astro/icons/globe';
+import X from '@lucide/astro/icons/x';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import Brand from './Brand.astro';
+import { local, sections, type Lang } from '../config';
+interface Props { lang: Lang; path: string }
+const { lang, path } = Astro.props;
+const zh = lang === 'zh';
+const switchTo = zh ? 'en' : 'zh';
+const label = zh ? '主导航' : 'Main navigation';
+---
+<header class="bar" id="site-header">
+  <div class="wide inside">
+    <Brand {lang} />
+    <nav aria-label={label} id="navigation">
+      {sections.map(s => <a href={local(lang,s.path)} aria-current={(s.path ? path.startsWith(s.path) : !path) ? 'page' : undefined}>
+        {s[lang]}<ArrowUpRight size={18} aria-hidden="true" />
+      </a>)}
+    </nav>
+    <div class="actions">
+      <button class="icon-btn" id="open-search" aria-label={zh ? '搜索' : 'Search'} aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" title={zh ? '搜索 (Ctrl / ⌘ K)' : 'Search (Ctrl / ⌘ K)'}><Search size={20} stroke-width={1.8}/></button>
+      <span class="divider"></span>
+      <a class="locale" hreflang={switchTo} href={local(switchTo,path)} aria-label={zh ? 'EN · Switch to English' : '中文 · 切换到中文'}><Globe size={17} stroke-width={1.7}/>{zh ? 'EN' : '中'}</a>
+      <button class="icon-btn" id="toggle-theme" aria-label={zh ? '深色模式' : 'Dark mode'} aria-pressed="false">
+        <Moon size={19} stroke-width={1.8} class="moon" /><Sun size={20} stroke-width={1.7} class="sun" />
+      </button>
+      <button class="icon-btn" id="open-menu" aria-label={zh ? '导航菜单' : 'Navigation menu'} aria-expanded="false" aria-controls="navigation">
+        <svg width="21" height="18" viewBox="0 0 21 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 5h17M2 13h17"/></svg>
+        <X size={22} stroke-width={1.7}/>
+      </button>
+    </div>
+  </div>
+</header>
+<div class="veil"></div>
+
+<script>
+  const doc = document.documentElement;
+  const nav = document.querySelector<HTMLElement>('#site-header')!;
+  const theme = document.querySelector<HTMLButtonElement>('#toggle-theme')!;
+  const menu = document.querySelector<HTMLButtonElement>('#open-menu')!;
+  const scrolled = () => nav.classList.toggle('filled', scrollY > 18);
+  scrolled();
+  window.addEventListener('scroll', scrolled, {passive: true});
+  const sync = () => {
+    theme.setAttribute('aria-pressed', String(doc.dataset.theme === 'dark'));
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(doc).getPropertyValue('--paper').trim());
+  };
+  sync();
+  theme.onclick = () => {
+    doc.dataset.theme = doc.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('wechsels-theme',doc.dataset.theme); } catch {}
+    sync();
+  };
+  function setMenu(open: boolean) {
+    nav.classList.toggle('opened', open);
+    menu.setAttribute('aria-expanded', String(open));
+    if (open) nav.querySelector<HTMLElement>('nav a')?.focus();
+  }
+  menu.onclick = () => setMenu(!nav.classList.contains('opened'));
+  document.querySelector('.veil')?.addEventListener('click', () => setMenu(false));
+  document.querySelector('#open-search')?.addEventListener('click', () => setMenu(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && nav.classList.contains('opened')) {setMenu(false); menu.focus();}
+  });
+  nav.addEventListener('focusout', e => {
+    if (e.relatedTarget instanceof Node && !nav.contains(e.relatedTarget)) setMenu(false);
+  });
+  matchMedia('(min-width:961px)').addEventListener('change', () => setMenu(false));
+  window.addEventListener('pageshow', () => {
+    try {
+      const saved = localStorage.getItem('wechsels-theme');
+      if (saved === 'light' || saved === 'dark') doc.dataset.theme = saved;
+    } catch {}
+    setMenu(false); scrolled(); sync();
+  });
+</script>
+<style>
+  .bar { position: fixed; z-index: 30; inset: 0 0 auto; color: var(--ink); transition: background .25s, box-shadow .3s; }
+  :global(body:not(.home)) .bar, .bar.filled, .bar.opened { background: color-mix(in srgb, var(--paper) 89%, transparent); backdrop-filter: blur(18px) saturate(145%); }
+  .bar.filled, .bar.opened { box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 9%, transparent); }
+  .inside { display: grid; align-items: center; grid-template-columns: 1fr auto 1fr; height: var(--header-h); }
+  .actions, nav, .locale { display: flex; align-items: center; }
+  .actions { justify-self: end; gap: 3px; margin-right: -10px; }
+  .locale { gap: 6px; justify-content: center; font-size: 13px; font-weight: 550; padding: 0 6px; min-height: 42px; }
+  .divider { height: 15px; width: 1px; margin: 0 8px 0 4px; background: currentColor; opacity: .21; }
+  nav { gap: clamp(21px,2.5vw,42px); }
+  nav a { font-size: 14px; font-weight: 510; line-height: 44px; white-space: nowrap; position: relative; }
+  nav a::after { content:''; position: absolute; inset: auto 0 3px; height: 2px; border-radius: 2px; background: currentColor; transform: scaleX(0); transition: transform .24s var(--ease); }
+  nav a[aria-current]::after, nav a:hover::after { transform: scaleX(1); }
+  #open-menu, .veil, nav :global(svg), .actions :global(.sun), :global([data-theme=dark]) .actions :global(.moon) { display:none; }
+  :global([data-theme=dark]) .actions :global(.sun) { display:block; }
+  @media (max-width:960px) {
+    .inside { grid-template-columns: 1fr auto; }
+    .actions { gap: 0; }
+    #open-menu { display: grid; }
+    #open-menu[aria-expanded=false] :global(svg:last-child), #open-menu[aria-expanded=true] svg:first-child { display:none; }
+    nav { display:none; position:absolute; inset: 100% 0 auto; padding: 10px var(--gutter) 28px; background: var(--paper); max-height: calc(100dvh - var(--header-h)); overflow-y: auto; }
+    .opened nav { display:block; }
+    .bar.opened { background: var(--paper); }
+    .opened + .veil { display: block; background: #0a192847; position: fixed; inset: 0; z-index: 20; }
+    nav a { display:flex; justify-content: space-between; align-items:center; font-size: 21px; line-height: 2.6; border-bottom: 1px solid var(--line); }
+    nav a[aria-current] { color:var(--accent); }
+    nav a::after { display:none; }
+    nav :global(svg) { display:block; }
+  }
+  @media(max-width: 520px) { .divider,.locale :global(svg) { display:none; } .locale { min-width: 39px; } }
+  @media(max-width: 350px) { .actions :global(.icon-btn) { width: 37px; } .locale { min-width: 34px; } }
+</style>

@@ -1,0 +1,23 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Intro from '../../components/Intro.astro';
+import Collection from '../../components/Collection.astro';
+import Rss from '@lucide/astro/icons/rss';
+import { localizedPaths, local, type Lang } from '../../config';
+import { entriesFor } from '../../lib/entries';
+export const getStaticPaths = localizedPaths;
+interface Props { lang: Lang }
+const {lang} = Astro.props;
+const zh = lang === 'zh';
+const title = zh ? '博客' : 'Blog';
+const description = zh ? '写材料里的微观结构，也写手边的软件和工具。' : 'On the structure of materials and the software I use to study them.';
+const entries = (await entriesFor(lang)).filter(entry => entry.data.kind==='blog');
+---
+<Layout {title} {lang} {description} cover="ice">
+  <div class="wrap">
+    <Intro {title} {description}>
+      <a class="text-link" href={local(lang,'rss.xml')}><Rss size={17}/>{zh?'订阅 RSS':'Subscribe via RSS'}</a>
+    </Intro>
+    <Collection {lang} {entries}/>
+  </div>
+</Layout>

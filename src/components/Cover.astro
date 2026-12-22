@@ -1,0 +1,7 @@
+---
+interface Props { name: string; sizes?: string; eager?: boolean }
+const { name, sizes = '(max-width: 720px) 95vw, 50vw', eager = false } = Astro.props;
+---
+<span class="media">
+  <img width="1672" height="941" src={`/images/${name}.webp`} srcset={`/images/${name}-sm.webp 720w, /images/${name}.webp 1672w`} {sizes} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async"/>
+</span>

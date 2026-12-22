@@ -1,0 +1,116 @@
+---
+import { type Lang, type Entry, href } from '../lib/entries';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import ChevronDown from '@lucide/astro/icons/chevron-down';
+import Tag from '@lucide/astro/icons/tag';
+import Meta from './Meta.astro';
+import Cover from './Cover.astro';
+interface Props { lang: Lang; entries: Entry[]; garden?: boolean }
+const { lang, entries, garden = false } = Astro.props;
+const zh = lang === 'zh';
+const categories = [...new Set(entries.map(e => e.data.category))];
+const tags = [...new Set(entries.flatMap(e => e.data.tags))].sort((a,b) => a.localeCompare(b,lang));
+---
+<section id="collection" class:list={{garden}} aria-label={zh?'内容索引':'Index'}>
+  <div class="filters">
+    <div class="categories" role="group" aria-label={zh?'分类':'Categories'}>
+      {['',...categories].map(c=><button data-category={c} aria-pressed={!c}>{c || (zh?'全部':'All')}</button>)}
+    </div>
+    <label>
+      <Tag size={16} stroke-width={1.7} />
+      <select aria-label={zh?'标签筛选':'Filter by tag'}>
+        <option value="">{zh?'所有标签':'All tags'}</option>
+        {tags.map(t => <option value={t}>{t}</option>)}
+      </select>
+      <ChevronDown size={16}/>
+    </label>
+  </div>
+  <div class="catalog">
+    {entries.map((entry,i) => <article data-cat={entry.data.category} data-tags={JSON.stringify(entry.data.tags)}>
+      <a href={href(entry)}>
+        {!garden && <Cover name={entry.data.cover} sizes="(max-width:720px) 95vw, 300px" eager={i===0}/>}
+        <div class="blurb">
+          <Meta {lang} {entry} />
+          <h2>{entry.data.title}</h2>
+          <p>{entry.data.description}</p>
+        </div>
+        <ArrowUpRight size={23} stroke-width={1.5} class="jump"/>
+      </a>
+    </article>)}
+  </div>
+  <div class="empty" role="status" hidden>
+    <p>{zh?'没有同时符合这些条件的文章。':'No entries match these filters.'}</p>
+    <button class="text-link">{zh?'清除筛选':'Reset filters'}</button>
+  </div>
+</section>
+<script>
+  const index = document.querySelector<HTMLElement>('#collection')!;
+  const tags = index.querySelector('select')!;
+  const buttons = index.querySelectorAll<HTMLButtonElement>('button[data-category]');
+  const articles = index.querySelectorAll<HTMLElement>('article');
+  const empty = index.querySelector<HTMLElement>('.empty')!;
+  let category = '';
+  function show(push: boolean) {
+    const url = new URL(location.href);
+    if (!push) {
+      const c = url.searchParams.get('category');
+      category = Array.from(buttons).some(b => b.dataset.category === c) ? c! : '';
+      tags.value = url.searchParams.get('tag') ?? '';
+      if (tags.selectedIndex < 0) tags.value = '';
+    } else {
+      for (const [key,value] of [['category',category],['tag',tags.value]]) {
+        if (value) url.searchParams.set(key,value); else url.searchParams.delete(key);
+      }
+      history.pushState(null,'',url);
+    }
+    buttons.forEach(b => b.setAttribute('aria-pressed', String(category === b.dataset.category)));
+    let count = 0;
+    articles.forEach(a => {
+      a.hidden = Boolean((category && category !== a.dataset.cat) || (tags.value && !JSON.parse(a.dataset.tags!).includes(tags.value)));
+      if (!a.hidden) count++;
+    });
+    empty.hidden = count > 0;
+  }
+  buttons.forEach(b => b.onclick = () => { category = b.dataset.category!; if (!category) tags.value = ''; show(true); });
+  tags.onchange = () => show(true);
+  empty.querySelector('button')!.onclick = () => buttons[0].click();
+  window.addEventListener('popstate', () => show(false));
+  show(false);
+  if ((tags.value || category) && index.classList.contains('garden')) index.scrollIntoView({behavior:'instant'});
+</script>
+<style>
+  #collection { padding-bottom:var(--section); }
+  .filters, .categories, label { display:flex; align-items:center; gap:8px; }
+  .filters { flex-wrap:wrap; justify-content:space-between; padding-bottom:22px; gap:14px; border-bottom:1px solid var(--line); }
+  .categories { flex-wrap:wrap; }
+  .categories button, select { font-size:14px; font-weight:520; min-height:40px; border-radius:30px; color:var(--muted); }
+  .categories button { padding:0 18px; transition:color .2s,background .2s; }
+  .categories button:hover { background:var(--soft); color:var(--ink); }
+  .categories button[aria-pressed=true] { background:var(--ink); color:var(--paper); }
+  label { position:relative; }
+  label :global(svg) { position:absolute; pointer-events:none; color:var(--muted); }
+  label :global(svg:first-child) { left:13px; }
+  label :global(svg:last-child) { right:13px; }
+  select { appearance:none; cursor:pointer; width:160px; padding:0 32px 0 38px; background:var(--paper); color:var(--ink); border:1px solid var(--line); text-overflow:ellipsis; }
+  article a { display:grid; grid-template-columns: min(28%,300px) 1fr auto; gap:clamp(20px,4vw,52px); align-items:center; padding:36px 0; border-bottom:1px solid var(--line); }
+  .blurb { max-width:70ch; }
+  h2 { font-size:clamp(23px,2.3vw,34px); margin:12px 0; line-height:1.4; }
+  p { color:var(--muted); line-height:1.8; }
+  article a:hover h2 { color:var(--accent); }
+  article :global(.media) { aspect-ratio: 1.55; }
+  .empty { padding:60px 0; text-align:center; }
+  .garden .catalog { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:7%; }
+  .garden a { grid-template-columns:1fr auto; gap:14px; height:100%; align-items:start; }
+  .garden h2 { font-size:clamp(22px,2vw,28px); }
+  @media(max-width:720px) {
+    .categories { width:100%; overflow-x:auto; flex-wrap:nowrap; gap:2px; padding-block:5px; scrollbar-width:thin; }
+    .categories button { white-space:nowrap; font-size:13px; padding-inline:12px; min-height:42px; }
+    .filters { gap:10px; padding-bottom:18px; }
+    .garden .catalog { display:block; }
+    article a { display:block; padding-block:28px; }
+    article :global(.media) { aspect-ratio:1.92; margin-bottom:20px; }
+    article :global(.jump) { display:none; }
+    h2 { margin:10px 0; }
+    p { font-size:15px; }
+  }
+</style>

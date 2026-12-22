@@ -1,0 +1,15 @@
+---
+import { site, local, type Lang } from '../config';
+interface Props { lang: Lang }
+---
+<a class="brand" href={local(Astro.props.lang)}>
+  <svg viewBox="0 0 40 28" width="38" height="28" aria-hidden="true" fill="currentColor">
+    <path d="M0 3h6.9l5.5 15.4L18.2 3h5L29 18.4 34.5 3H40l-8.7 22h-5.8l-5.1-13.2L15.3 25h-6z"/>
+  </svg>
+  {site.name}
+</a>
+<style>
+  .brand { display: inline-flex; align-items: center; gap: 10px; width: fit-content; font-weight: 680; font-size: 21px; letter-spacing: -.04em; line-height: 1; }
+  .brand svg { width: 34px; transform: skewX(-10deg); }
+  @media(max-width:720px) { .brand { font-size: 18px; gap: 7px; } .brand svg { width: 28px; } }
+</style>

@@ -1,0 +1,22 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import Reader from '../../../components/Reader.astro';
+import { type Entry, entriesFor, slug } from '../../../lib/entries';
+import { langs, type Lang } from '../../../config';
+interface Props { lang: Lang; entry: Entry; entries: Entry[] }
+export async function getStaticPaths() {
+  const paths = await Promise.all(langs.map(async lang => {
+    const entries = await entriesFor(lang);
+    return entries.map(entry => ({
+      params: { lang: lang === 'zh' ? undefined : lang, kind: entry.data.kind, slug: slug(entry) },
+      props: { entry, lang, entries },
+    }));
+  }));
+  return paths.flat();
+}
+const {lang,entry,entries} = Astro.props;
+const {title,description,cover,date} = entry.data;
+---
+<Layout {lang} {title} {description} {cover} published={date}>
+  <Reader {lang} {entry} {entries}/>
+</Layout>

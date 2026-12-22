@@ -1,0 +1,48 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Intro from '../../components/Intro.astro';
+import { localizedPaths, type Lang } from '../../config';
+import { entriesFor, href } from '../../lib/entries';
+import ChevronDown from '@lucide/astro/icons/chevron-down';
+export const getStaticPaths = localizedPaths;
+interface Props { lang: Lang }
+const {lang} = Astro.props;
+const entries = await entriesFor(lang);
+const zh = lang === 'zh';
+const title = zh ? '归档' : 'Archive';
+const description = zh ? '按时间回看博客文章和花园笔记。' : 'Every post and garden note in chronological order.';
+const years = Map.groupBy(entries, e => e.data.date.getUTCFullYear());
+const monthName = new Intl.DateTimeFormat(zh?'zh-CN':'en', { month:'long', timeZone:'UTC' });
+---
+<Layout {lang} {title} {description}>
+  <div class="wrap">
+    <Intro {title} {description} />
+    {Array.from(years, ([year,items]) => <section>
+      <h2>{year}</h2>
+      <div>
+        {Array.from(Map.groupBy(items,e=>monthName.format(e.data.date)), ([month,posts]) =>
+          <details open>
+            <summary>{month} <ChevronDown size={19} stroke-width={1.8}/></summary>
+            {posts.map(e=><a href={href(e)}>
+              <time datetime={e.data.date.toISOString()}>{String(e.data.date.getUTCDate()).padStart(2,'0')}</time>
+              <span>{e.data.title}</span>
+              <small>{e.data.kind==='blog'?(zh?'博客':'Blog'):(zh?'花园':'Garden')}</small>
+            </a>)}
+          </details>
+        )}
+      </div>
+    </section>)}
+  </div>
+</Layout>
+<style>
+  section { border-top:1px solid var(--line); display:grid; grid-template-columns:1fr 2.7fr; align-items:start; margin-bottom:var(--section); }
+  h2 { margin-top:20px; font:italic clamp(54px,6vw,88px)/1 var(--serif); letter-spacing:-.03em; position:sticky; top:calc(var(--header-h) + 20px); }
+  details { padding-block:16px 24px; border-bottom:1px solid var(--line); }
+  summary { display:flex; align-items:center; justify-content:space-between; font-size:20px; min-height:46px; font-weight:610; list-style:none; }
+  summary::-webkit-details-marker { display:none; }
+  details:not([open]) summary :global(svg) { transform: rotate(-90deg); }
+  a { display:grid; grid-template-columns:36px 1fr auto; gap:16px; align-items:baseline; font-size:18px; padding-block:10px; }
+  time, small { color:var(--muted); font-size:14px; }
+  a:hover, summary:hover { color:var(--accent); }
+  @media(max-width:720px) { section { display:block; } h2 { position:static; } a { font-size:16px; grid-template-columns:22px 1fr auto; gap:12px; } }
+</style>

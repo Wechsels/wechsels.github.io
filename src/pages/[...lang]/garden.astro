@@ -1,0 +1,22 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Intro from '../../components/Intro.astro';
+import Collection from '../../components/Collection.astro';
+import Connections from '../../components/Connections.astro';
+import { localizedPaths, type Lang } from '../../config';
+import { entriesFor } from '../../lib/entries';
+export const getStaticPaths = localizedPaths;
+interface Props { lang:Lang }
+const {lang} = Astro.props;
+const zh = lang === 'zh';
+const entries = await entriesFor(lang);
+const title = zh ? '数字花园' : 'Digital garden';
+const description = zh ? '短笔记、读书摘记和还在生长的想法。点选图上的主题，看看它们如何相连。' : 'Notes, reading logs and ideas in progress. Choose a topic to trace its connections.';
+---
+<Layout {title} {lang} {description} cover="pine">
+  <div class="wrap">
+    <Intro {title} {description}/>
+    <Connections {lang} {entries}/>
+    <Collection {lang} entries={entries.filter(e=>e.data.kind==='garden')} garden/>
+  </div>
+</Layout>

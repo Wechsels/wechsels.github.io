@@ -1,0 +1,27 @@
+---
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import { projects, site, type Lang } from '../config';
+interface Props { lang: Lang; limit?: number }
+const {lang,limit} = Astro.props;
+---
+<div class="projects">
+  {projects.slice(0,limit).map(p => <a id={p.repo} href={site.github + '/' + p.repo}>
+    <div>
+      <h3>{p.name ?? p.repo}</h3>
+      <div class="stack">{p.stack.join('　/　')}</div>
+    </div>
+    <p>{p[lang]}</p>
+    <span><ArrowUpRight size={22} stroke-width={1.6}/></span>
+  </a>)}
+</div>
+<style>
+  .projects { border-top:1px solid var(--line); }
+  a { display:grid; align-items:center; grid-template-columns: 1fr 1.35fr auto; padding: 36px 0; gap: 5%; border-bottom:1px solid var(--line); }
+  a:target h3 { color:var(--accent); }
+  h3 { font-size:clamp(25px,2.4vw,34px); letter-spacing:-.035em; }
+  p { color:var(--muted); max-width: 52ch; line-height: 1.85; }
+  .stack { font-size: 13px; color:var(--muted); margin-top:10px; }
+  span { display: grid; place-items:center; width:48px; height:48px; border-radius:50%; background:var(--soft); transition:color .22s, background .22s; }
+  a:hover span { background:var(--ink); color:var(--paper); }
+  @media (max-width:720px) { a { grid-template-columns: 1fr auto; gap: 12px 8px; padding-block: 26px; } p { grid-row:2; grid-column:1/-1; font-size:15px; } span { width:40px; height:40px; } .stack { margin-top:5px; font-size:12px; } }
+</style>

@@ -1,0 +1,20 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Intro from '../../components/Intro.astro';
+import ProjectList from '../../components/ProjectList.astro';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import { localizedPaths, site, type Lang } from '../../config';
+export const getStaticPaths = localizedPaths;
+interface Props { lang:Lang }
+const {lang} = Astro.props;
+const zh = lang === 'zh';
+const title = zh ? '开源项目' : 'Projects';
+const description = zh ? '从电脑上的小工具，到实验室里的演示文稿。' : 'Open-source tools for the desktop, the classroom and the lab.';
+---
+<Layout {lang} {title} {description} cover="dune">
+  <div class="wrap">
+    <Intro {title} {description}><a class="text-link" href={site.github}>GitHub <ArrowUpRight size={17}/></a></Intro>
+    <ProjectList {lang}/>
+  </div>
+</Layout>
+<style>.wrap { padding-bottom: var(--section); }</style>

@@ -1,0 +1,18 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+---
+<Layout lang="zh" title="找不到页面 · Page not found" error>
+  <section class="wrap">
+    <h1>404</h1>
+    <p>这条路暂时走不通。<br/><span lang="en">We couldn't find this page.</span></p>
+    <div><a class="pill" href="/">回到首页 <ArrowRight size={17}/></a><a class="text-link" href="/en/">Home <ArrowRight size={17}/></a></div>
+  </section>
+</Layout>
+<style>
+  section { text-align:center; padding-block:var(--section); }
+  h1 { font: italic clamp(84px,12vw,168px)/1 var(--serif); }
+  p { font-size:22px; margin:22px 0 36px; }
+  span { color:var(--muted); font-size:18px; }
+  div { display:flex; align-items:center; justify-content:center; gap:26px; }
+</style>

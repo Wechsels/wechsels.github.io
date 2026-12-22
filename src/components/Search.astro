@@ -1,0 +1,39 @@
+---
+import Search from '@lucide/astro/icons/search';
+import X from '@lucide/astro/icons/x';
+import { local, type Lang } from '../config';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === 'zh';
+const label = zh ? '搜索文章、笔记与项目' : 'Search posts, notes and projects';
+---
+<dialog id="search-dialog" aria-label={label} data-src={local(lang,'search.json')}>
+  <div class="field">
+    <Search size={22} />
+    <input type="search" id="search-query" aria-label={label} placeholder={label} autocomplete="off" spellcheck="false"/>
+    <button aria-label={zh ? '关闭搜索' : 'Close search'} class="icon-btn"><X size={20} /></button>
+  </div>
+  <p id="search-status" role="status"></p>
+  <div id="search-results"></div>
+  <div class="hint"><span>{zh ? '↑ ↓ 选择　↵ 打开' : '↑ ↓ Select　↵ Open'}</span><span>Esc {zh ? '关闭' : 'Close'}</span></div>
+</dialog>
+<script src="../scripts/search.ts"></script>
+<style>
+  dialog { width: min(640px, 93vw); max-height: 82dvh; margin: min(13vh,120px) auto auto; overflow: hidden; border-radius: 18px; box-shadow: var(--lift); padding: 0; }
+  dialog[open] { display: flex; flex-direction: column; }
+  .field, .hint { display: flex; align-items: center; gap: 14px; padding: 14px 16px 14px 23px; }
+  .field { border-bottom: 1px solid var(--line); }
+  input { font-size: 18px; flex: 1; min-width: 0; }
+  input:focus { outline: none; }
+  input::-webkit-search-cancel-button { display: none; }
+  input::placeholder { color: var(--muted); }
+  #search-status, .hint { font-size: 13px; color: var(--muted); padding: 14px 24px; }
+  .hint { justify-content: space-between; border-top: 1px solid var(--line); }
+  #search-results { overflow: auto; overscroll-behavior: contain; padding: 0 10px 12px; min-height: 0; }
+  #search-results :global(a) { display: block; padding: 14px; border-radius: 10px; }
+  #search-results :global(a.selected), #search-results :global(a:hover) { background: var(--soft); }
+  #search-results :global(strong) { font-size: 17px; font-weight: 610; }
+  #search-results :global(p) { color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; margin-top: 4px; }
+  #search-results :global(mark) { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  @media(max-width: 720px) { dialog { margin-top: 6dvh; max-height: 87dvh; } .field { padding: 9px 10px 9px 18px; gap: 9px; } input { font-size: 16px; } .hint { display:none; } }
+</style>

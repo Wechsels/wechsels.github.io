@@ -1,0 +1,316 @@
+---
+import { render } from 'astro:content';
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import ArrowUp from '@lucide/astro/icons/arrow-up';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import ChevronDown from '@lucide/astro/icons/chevron-down';
+import Clock from '@lucide/astro/icons/clock';
+import LinkIcon from '@lucide/astro/icons/link';
+import List from '@lucide/astro/icons/list';
+import X from '@lucide/astro/icons/x';
+import { href, readingTime, slug, formatDate, type Entry, type Lang } from '../lib/entries';
+import { local, site } from '../config';
+import 'katex/dist/katex.min.css';
+import '../styles/reader.css';
+
+interface Props {
+  entry: Entry;
+  entries: Entry[];
+  lang: Lang;
+}
+
+const { entry, entries, lang } = Astro.props;
+const zh = lang === 'zh';
+const { Content, headings } = await render(entry);
+const { title, description, date, kind, category, tags, cover, links } = entry.data;
+
+const toc = headings.filter(h => (h.depth === 2 || h.depth === 3) && h.slug !== 'footnote-label' && h.slug !== 'footnotes');
+const index = entries.findIndex(e => e.id === entry.id);
+const older = index >= 0 && index < entries.length - 1 ? entries[index + 1] : undefined;
+const newer = index > 0 ? entries[index - 1] : undefined;
+
+const kindLabel = (k: Entry['data']['kind']) => (k === 'garden' ? (zh ? '花园' : 'Garden') : (zh ? '博客' : 'Blog'));
+const sectionUrl = (k: Entry['data']['kind'], key?: string, value?: string) =>
+  local(lang, `${k}/`) + (key && value ? `?${key}=${encodeURIComponent(value)}` : '');
+const tagUrl = (tag: string) => sectionUrl(kind, 'tag', tag);
+
+const bySlug = new Map(entries.map(e => [slug(e), e]));
+const currentSlug = slug(entry);
+const outgoing = links
+  .map(s => bySlug.get(s))
+  .filter((e): e is Entry => e !== undefined && e.id !== entry.id);
+const internalTargets = [`/blog/${currentSlug}/`, `/garden/${currentSlug}/`];
+const backlinks = entries.filter(e => {
+  if (e.id === entry.id) return false;
+  if (e.data.links.includes(currentSlug)) return true;
+  const body = e.body ?? '';
+  return internalTargets.some(p => body.includes(p)) || body.includes(`[[${currentSlug}`);
+});
+
+const tagSet = new Set(tags);
+const linkSet = new Set(links);
+const related = entries
+  .filter(e => e.id !== entry.id)
+  .map(item => {
+    let score = (item.data.category === category ? 4 : 0) + (item.data.kind === kind ? 1 : 0);
+    for (const tag of item.data.tags) if (tagSet.has(tag)) score += 3;
+    if (linkSet.has(slug(item)) || item.data.links.includes(currentSlug)) score += 6;
+    return { item, score };
+  })
+  .sort((a, b) => b.score - a.score || b.item.data.date.valueOf() - a.item.data.date.valueOf())
+  .slice(0, 3)
+  .map(x => x.item);
+
+const t = {
+  toc: zh ? '本文目录' : 'On this page',
+  backTop: zh ? '回到顶部' : 'Back to top',
+  older: zh ? '较早一篇' : 'Older',
+  newer: zh ? '较新一篇' : 'Newer',
+  noOlder: zh ? '已是最早一篇' : 'This is the earliest entry',
+  noNewer: zh ? '已是最新一篇' : 'You are reading the latest',
+  outgoing: zh ? '文中关联' : 'Linked from this entry',
+  outgoingDesc: zh ? '本文延伸到的笔记与文章' : 'Notes and essays referenced here',
+  backlinks: zh ? '反向链接' : 'Backlinks',
+  backlinksDesc: zh ? '引用了本文的其他文章与花园笔记' : 'Articles and garden notes that reference this page',
+  related: zh ? '继续阅读' : 'Keep reading',
+  relatedDesc: zh ? '与本文主题或线索相近的内容' : 'Related themes and nearby threads',
+  lightbox: zh ? '图片预览' : 'Image viewer',
+  close: zh ? '关闭' : 'Close',
+  prevImage: zh ? '上一张图片' : 'Previous image',
+  nextImage: zh ? '下一张图片' : 'Next image',
+};
+---
+
+<article class="reader" data-lang={lang} data-reader-root>
+  <div class="reader-progress" aria-hidden="true">
+    <span class="reader-progress-bar" data-reader-progress></span>
+  </div>
+
+  <figure class="reader-cover-figure" data-reader-cover>
+    <img
+      src={`/images/${cover}.webp`}
+      srcset={`/images/${cover}-sm.webp 720w, /images/${cover}.webp 1672w`}
+      sizes="(max-width: 720px) 94vw, min(1120px, 90vw)"
+      width={1672}
+      height={941}
+      alt={title}
+      fetchpriority="high"
+      decoding="async"
+    />
+  </figure>
+
+  <div class="reader-layout">
+    <div class="reader-column">
+      <header class="reader-header">
+        <nav class="reader-breadcrumb" aria-label={zh ? '位置' : 'Breadcrumb'}>
+          <a href={local(lang, `${kind}/`)}>
+            <ArrowLeft size={14} stroke-width={1.8} aria-hidden="true" />
+            {kindLabel(kind)}
+          </a>
+          <span class="reader-sep" aria-hidden="true">/</span>
+          <a href={sectionUrl(kind, 'category', category)}>{category}</a>
+        </nav>
+
+        <h1 class="reader-title">{title}</h1>
+        <p class="reader-dek">{description}</p>
+
+        <div class="reader-meta">
+          <a class="reader-author" href={local(lang, 'about/')}>{site.author}</a>
+          <span class="reader-dot" aria-hidden="true">·</span>
+          <time datetime={date.toISOString()}>{formatDate(date, lang)}</time>
+          <span class="reader-dot" aria-hidden="true">·</span>
+          <span class="reader-duration">
+            <Clock size={14} stroke-width={1.7} aria-hidden="true" />
+            {zh ? `${readingTime(entry)} 分钟阅读` : `${readingTime(entry)} min read`}
+          </span>
+        </div>
+
+        {tags.length > 0 && (
+          <ul class="reader-tags" aria-label={zh ? '文章标签' : 'Entry tags'}>
+            {tags.map(tag => (
+              <li><a href={tagUrl(tag)}>{tag}</a></li>
+            ))}
+          </ul>
+        )}
+      </header>
+
+      {toc.length > 0 && (
+        <details class="reader-toc-mobile" data-reader-toc-mobile>
+          <summary>
+            <span class="reader-toc-summary-label">
+              <List size={16} stroke-width={1.8} aria-hidden="true" />
+              {t.toc}
+            </span>
+            <ChevronDown size={16} stroke-width={1.8} aria-hidden="true" class="reader-toc-chevron" />
+          </summary>
+          <ol>
+            {toc.map(h => (
+              <li class={`reader-toc-depth-${h.depth}`}>
+                <a href={`#${h.slug}`} data-reader-toc-link={h.slug}>{h.text}</a>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+
+      <div class="reader-prose" data-reader-prose lang={zh ? 'zh-CN' : 'en'}>
+        <Content />
+      </div>
+
+      {(outgoing.length > 0 || backlinks.length > 0) && (
+        <section class="reader-links" aria-label={zh ? '双向链接' : 'Connections'}>
+          {outgoing.length > 0 && (
+            <div class="reader-links-group">
+              <div class="reader-section-head">
+                <h2>{t.outgoing}</h2>
+                <p>{t.outgoingDesc}</p>
+              </div>
+              <ul class="reader-link-list">
+                {outgoing.map(item => (
+                  <li>
+                    <a href={href(item)}>
+                      <span class="reader-link-kind">{kindLabel(item.data.kind)}</span>
+                      <span class="reader-link-title">{item.data.title}</span>
+                      <ArrowUpRight size={16} stroke-width={1.7} aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {backlinks.length > 0 && (
+            <div class="reader-links-group">
+              <div class="reader-section-head">
+                <h2>{t.backlinks}</h2>
+                <p>{t.backlinksDesc}</p>
+              </div>
+              <ul class="reader-link-list">
+                {backlinks.map(item => (
+                  <li>
+                    <a href={href(item)}>
+                      <span class="reader-link-kind">{kindLabel(item.data.kind)}</span>
+                      <span class="reader-link-title">{item.data.title}</span>
+                      <LinkIcon size={15} stroke-width={1.7} aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+
+    <aside class="reader-aside" aria-label={t.toc}>
+      <div class="reader-aside-inner">
+        {toc.length > 0 && (
+          <nav class="reader-toc" aria-label={t.toc}>
+            <p class="reader-toc-heading">{t.toc}</p>
+            <ol>
+              {toc.map(h => (
+                <li class={`reader-toc-depth-${h.depth}`}>
+                  <a href={`#${h.slug}`} data-reader-toc-link={h.slug}>{h.text}</a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+        <div class="reader-aside-footer">
+          <div class="reader-aside-progress" aria-hidden="true">
+            <span class="reader-aside-track"><span data-reader-progress-mini></span></span>
+            <span data-reader-progress-text>0%</span>
+          </div>
+          <a class="reader-top-link" href="#main">
+            {t.backTop}
+            <ArrowUp size={14} stroke-width={1.8} aria-hidden="true" />
+          </a>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="reader-end">
+    <nav class="reader-pager" aria-label={zh ? '相邻文章' : 'Adjacent entries'}>
+      {older ? (
+        <a class="reader-pager-card is-older" href={href(older)} rel="prev">
+          <span class="reader-pager-label">
+            <ArrowLeft size={15} stroke-width={1.8} aria-hidden="true" />
+            {t.older}
+          </span>
+          <span class="reader-pager-title">{older.data.title}</span>
+          <span class="reader-pager-meta">{kindLabel(older.data.kind)} · {formatDate(older.data.date, lang)}</span>
+        </a>
+      ) : (
+        <div class="reader-pager-card is-empty">
+          <span class="reader-pager-label">{t.older}</span>
+          <span class="reader-pager-empty">{t.noOlder}</span>
+        </div>
+      )}
+      {newer ? (
+        <a class="reader-pager-card is-newer" href={href(newer)} rel="next">
+          <span class="reader-pager-label">
+            {t.newer}
+            <ArrowRight size={15} stroke-width={1.8} aria-hidden="true" />
+          </span>
+          <span class="reader-pager-title">{newer.data.title}</span>
+          <span class="reader-pager-meta">{kindLabel(newer.data.kind)} · {formatDate(newer.data.date, lang)}</span>
+        </a>
+      ) : (
+        <div class="reader-pager-card is-newer is-empty">
+          <span class="reader-pager-label">{t.newer}</span>
+          <span class="reader-pager-empty">{t.noNewer}</span>
+        </div>
+      )}
+    </nav>
+
+    {related.length > 0 && (
+      <section class="reader-related" aria-labelledby="reader-related-heading">
+        <div class="reader-section-head">
+          <h2 id="reader-related-heading">{t.related}</h2>
+          <p>{t.relatedDesc}</p>
+        </div>
+        <div class="reader-related-grid">
+          {related.map(item => (
+            <article class="reader-related-card">
+              <a href={href(item)}>
+                <span class="reader-related-top">
+                  <span>{kindLabel(item.data.kind)} · {item.data.category}</span>
+                  <ArrowUpRight size={16} stroke-width={1.7} aria-hidden="true" />
+                </span>
+                <h3>{item.data.title}</h3>
+                <p>{item.data.description}</p>
+                <span class="reader-related-date">
+                  {formatDate(item.data.date, lang)} · {zh ? `${readingTime(item)} 分钟` : `${readingTime(item)} min`}
+                </span>
+              </a>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
+  </div>
+
+  <dialog class="reader-lightbox" data-reader-lightbox aria-label={t.lightbox}>
+    <div class="reader-lightbox-top">
+      <span class="reader-lightbox-count" data-lightbox-count aria-live="polite"></span>
+      <button type="button" class="reader-lightbox-btn" data-lightbox-close aria-label={t.close} title={t.close}>
+        <X size={20} stroke-width={1.8} aria-hidden="true" />
+      </button>
+    </div>
+    <button type="button" class="reader-lightbox-nav is-prev" data-lightbox-prev aria-label={t.prevImage}>
+      <ArrowLeft size={22} stroke-width={1.8} aria-hidden="true" />
+    </button>
+    <figure class="reader-lightbox-stage">
+      <img data-lightbox-image alt="" />
+      <figcaption data-lightbox-caption></figcaption>
+    </figure>
+    <button type="button" class="reader-lightbox-nav is-next" data-lightbox-next aria-label={t.nextImage}>
+      <ArrowRight size={22} stroke-width={1.8} aria-hidden="true" />
+    </button>
+  </dialog>
+
+  <p class="reader-sr-status sr-only" data-reader-status aria-live="polite"></p>
+</article>
+
+<script src="../scripts/reader.ts"></script>

@@ -1,0 +1,105 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Hero from '../../components/Hero.astro';
+import ProjectList from '../../components/ProjectList.astro';
+import Cover from '../../components/Cover.astro';
+import Meta from '../../components/Meta.astro';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import { entriesFor, href, formatDate } from '../../lib/entries';
+import { localizedPaths, local, type Lang } from '../../config';
+export const getStaticPaths = localizedPaths;
+interface Props { lang:Lang }
+const {lang} = Astro.props;
+const zh = lang === 'zh';
+const entries = await entriesFor(lang);
+const featured = entries.filter(e => e.data.kind === 'blog' && e.data.featured).slice(0,3);
+---
+<Layout {lang}>
+  <Hero {lang}/>
+  <div class="wrap">
+    <section class="block" id="selected">
+      <div class="section-title">
+        <h2 class="headline">{zh ? '精选文章' : 'Selected writing'}</h2>
+        <a class="text-link" href={local(lang,'blog/')}>{zh ? '全部文章' : 'All posts'} <ArrowRight size={17}/></a>
+      </div>
+      <div class="editorial">
+        {featured.map((entry,i) => <a href={href(entry)} class:list={['story',{lead:i===0}]}>
+          <Cover name={entry.data.cover} sizes={i===0?'(max-width: 960px) 95vw, 48vw':'(max-width: 960px) 42vw, 18vw'}/>
+          <div>
+            <Meta {entry} {lang}/>
+            <h3>{entry.data.title}</h3>
+            <p>{entry.data.description}</p>
+          </div>
+        </a>)}
+      </div>
+    </section>
+  </div>
+  <section class="garden">
+    <div class="wrap">
+      <h2 class="headline">{zh ? '数字花园' : 'Digital garden'}</h2>
+      <p>{zh ? '有些想法还写不成长文。先记在这里，看看它们和哪些问题有关。' : 'Some ideas start small. These notes follow their connections as they grow.'}</p>
+      <a class="text-link" href={local(lang,'garden/')}>{zh ? '走进花园' : 'Visit the garden'} <ArrowRight size={18}/></a>
+    </div>
+  </section>
+  <div class="wrap">
+    <section class="block">
+      <div class="section-title">
+        <h2 class="headline">{zh ? '精选项目' : 'Selected work'}</h2>
+        <a class="text-link" href={local(lang,'projects/')}>{zh ? '全部项目' : 'All projects'} <ArrowRight size={17}/></a>
+      </div>
+      <ProjectList {lang} limit={2}/>
+    </section>
+    <section class="updates block">
+      <div>
+        <h2 class="headline">{zh ? '最近更新' : 'Latest'}</h2>
+        <a class="text-link" href={local(lang,'archive/')}>{zh ? '时间归档' : 'Archive'} <ArrowRight size={17}/></a>
+      </div>
+      <div>{entries.slice(0,4).map(e=><a class="update" href={href(e)}>
+        <time datetime={e.data.date.toISOString()}>{formatDate(e.data.date,lang)}</time>
+        <span>{e.data.title}</span><ArrowRight size={17} class="jump"/>
+      </a>)}</div>
+    </section>
+  </div>
+</Layout>
+<style>
+  .editorial { display:grid; grid-template-columns: 1.18fr 1fr; gap: 32px 4vw; }
+  .story { display:flex; flex-direction:column; gap:20px; }
+  .story :global(.media) { aspect-ratio: 16/9; }
+  .story h3 { font-size:clamp(21px,1.6vw,26px); margin-top:10px; line-height:1.42; }
+  .story p { color:var(--muted); margin-top:12px; line-height:1.8; }
+  .story:hover h3, .update:hover { color:var(--accent); }
+  .story.lead { grid-row:span 2; gap:26px; }
+  .lead h3 { font-size:clamp(26px,2.2vw,34px); }
+  .story:not(.lead) { display:grid; grid-template-columns: 35% 1fr; gap: 24px; align-items:center; }
+  .story:not(.lead) :global(.media) { aspect-ratio:1/1; }
+  .story:not(.lead) p { font-size:14px; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+  .story:nth-child(3) { padding-top: 32px; border-top:1px solid var(--line); }
+  .garden { color:white; background:linear-gradient(90deg,#0b221fd9,#14262005), url(/images/pine.webp) center 60%/cover; padding-block:var(--section); }
+  .garden p { margin:18px 0 28px; max-width: 25em; line-height:1.9; font-size:18px; text-wrap:pretty; }
+  .garden a { color:white; }
+  .updates { display:grid; grid-template-columns:1fr 2fr; gap:32px; }
+  .updates .text-link { margin-top:16px; }
+  .update { display:grid; grid-template-columns:130px 1fr auto; align-items:center; gap:16px; padding:22px 0; border-bottom:1px solid var(--line); font-size:18px; font-weight:530; }
+  time { font-size:14px; color:var(--muted); font-weight:400; }
+  @media(max-width:960px) {
+    .editorial { grid-template-columns:1fr 1fr; }
+    .story.lead { grid-column:1/-1; }
+    .story:not(.lead) { display:flex; align-items:stretch; gap:15px; }
+    .story:not(.lead) :global(.media) { aspect-ratio: 16/10; }
+    .story:nth-child(3) { padding:0; border:0; }
+    .updates { grid-template-columns:1fr; gap:8px; }
+    .updates > div:first-child { display:flex; justify-content:space-between; align-items:baseline; }
+  }
+  @media(max-width:720px) {
+    .editorial { grid-template-columns:1fr; gap:32px; }
+    .story.lead { gap:18px; }
+    .story:not(.lead) { display:grid; grid-template-columns:1fr 29%; align-items:center; gap:14px; }
+    .story:not(.lead) :global(.media) { order:1; aspect-ratio:1; }
+    .story:not(.lead) p { display:none; }
+    .story:not(.lead) h3 { font-size:19px; }
+    .garden { background-image:linear-gradient(90deg,#0b221fc9,#1426204d),url(/images/pine-sm.webp); }
+    .garden p { font-size:16px; }
+    .update { grid-template-columns:1fr auto; gap:6px; font-size:16px; padding:18px 0; }
+    time { grid-column:1/-1; font-size:13px; }
+  }
+</style>

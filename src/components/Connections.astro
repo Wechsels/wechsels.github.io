@@ -1,0 +1,77 @@
+---
+import { type Lang, type Entry, href, slug } from '../lib/entries';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import Shuffle from '@lucide/astro/icons/shuffle';
+interface Props { lang:Lang; entries:Entry[] }
+const { lang, entries } = Astro.props;
+const zh = lang==='zh';
+// Keep the map legible. The full collection and every backlink remain available below and in the reader.
+const recent = entries.slice(0,8);
+const coords = [[15,28],[47,13],[82,22],[31,51],[66,45],[85,73],[14,79],[51,80]];
+const edges = recent.flatMap((e,i) => recent.flatMap((f,j) => {
+  if (i >= j || !(e.data.links.includes(slug(f)) || f.data.links.includes(slug(e)))) return [];
+  return [{ i,j, a:coords[i], b:coords[j] }];
+}));
+const first = Math.max(0,recent.findIndex(e=>e.data.kind==='garden'));
+---
+{recent.length>0 && <section class="map" aria-label={zh?'关联地图':'Connections'}>
+  <div class="chart">
+    <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+      {edges.map(({i,j,a,b})=><line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} data-a={i} data-b={j} class:list={{active:i===first||j===first}}/>)}
+    </svg>
+    {recent.map((e,i)=><button class="node" style={`left:${coords[i][0]}%;top:${coords[i][1]}%`} aria-label={e.data.title} aria-pressed={i===first} aria-controls="related-preview">
+      <span>{e.data.tags[0] ?? e.data.category}</span>
+    </button>)}
+  </div>
+  <div class="preview">
+    <div aria-live="polite" id="related-preview">
+      {recent.map((e,i)=><article hidden={i!==first}>
+        <h2>{e.data.title}</h2>
+        <p>{e.data.description}</p>
+        <a class="text-link" href={href(e)}>{zh?'阅读全文':'Read entry'} <ArrowRight size={17}/></a>
+      </article>)}
+    </div>
+    {recent.length > 1 && <button id="shuffle"><Shuffle size={16} stroke-width={1.7}/>{zh?'随机漫游':'Surprise me'}</button>}
+  </div>
+</section>}
+<script>
+  const nodes = Array.from(document.querySelectorAll<HTMLButtonElement>('.chart .node'));
+  const edges = document.querySelectorAll<SVGLineElement>('.chart line');
+  const previews = document.querySelectorAll<HTMLElement>('#related-preview article');
+  function select(index: number) {
+    edges.forEach(line=>line.classList.toggle('active',[line.dataset.a,line.dataset.b].includes(String(index))));
+    nodes.forEach((node,i) => {
+      node.setAttribute('aria-pressed', String(i===index));
+      previews[i].hidden = i!==index;
+    });
+  }
+  nodes.forEach((node,i)=>{ node.onclick = () => select(i); });
+  document.querySelector('#shuffle')?.addEventListener('click', () => {
+    const current = nodes.findIndex(n=>n.getAttribute('aria-pressed')==='true');
+    select((current+1+Math.floor(Math.random()*(nodes.length-1))) % nodes.length);
+  });
+</script>
+<style>
+  .map { display:grid; grid-template-columns:1.25fr 1fr; align-items:center; gap:4%; padding:32px 5% 32px 2%; margin-bottom:56px; background:#eaf0ed; border-radius:var(--radius); color:#173732; }
+  :global([data-theme=dark]) .map { background:#162925; color:#dcf0e8; }
+  .chart { position:relative; height:clamp(330px,33vw,390px); }
+  .chart svg { width:100%; height:100%; }
+  line { stroke:currentColor; opacity:.16; stroke-width:1px; vector-effect:non-scaling-stroke; transition: opacity .3s; }
+  line.active { stroke-width:1.6px; opacity:.73; }
+  .node { position:absolute; transform:translate(-50%,-50%); width:46px; height:46px; display:grid; place-items:center; border-radius:50%; }
+  .node::before { content:''; border-radius:50%; width:12px; height:12px; background:currentColor; transition:transform .3s var(--ease); }
+  .node::after { content:''; border-radius:50%; position:absolute; inset:8px; border:1px solid currentColor; opacity:0; transition:opacity .3s; }
+  .node[aria-pressed=true]::before { transform:scale(1.52); }
+  .node[aria-pressed=true]::after, .node:hover::after { opacity:.7; }
+  .node span { position:absolute; top:calc(50% + 17px); width:max-content; max-width:136px; font-size:14px; line-height:1.28; font-weight:540; background:#eaf0ed; padding:2px; border-radius:3px; }
+  :global([data-theme=dark]) .node span { background:#162925; }
+  .node[aria-pressed=true] span { font-weight:730; }
+  .preview { padding:16px 0; position:relative; }
+  h2 { font-size:clamp(25px,2.3vw,32px); line-height:1.3; }
+  p { margin:16px 0 20px; line-height:1.9; max-width:44ch; }
+  .text-link { color:inherit; }
+  #shuffle { display:inline-flex; align-items:center; gap:7px; font-size:14px; position:absolute; right:0; bottom:16px; min-height:40px; }
+  #shuffle:hover { text-decoration:underline; }
+  @media(max-width:900px) { .map { grid-template-columns:1fr; padding:10px 24px 24px; gap:20px; } .preview { padding-top:24px; border-top:1px solid color-mix(in srgb,currentColor 20%,transparent); } p { max-width:60ch; } }
+  @media(max-width:520px) { .map { padding:10px 16px; margin-bottom:34px; } .node span { font-size:12px; max-width:100px; } .node:lang(zh) span { font-size:13px; } .chart { height:316px; } .preview { padding-top:20px; } p { font-size:15px; } #shuffle { font-size:13px; } }
+</style>

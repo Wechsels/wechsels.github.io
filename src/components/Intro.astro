@@ -1,0 +1,14 @@
+---
+interface Props { title:string; description?:string }
+const { title, description } = Astro.props;
+---
+<header class="intro">
+  <div><h1>{title}</h1>{description && <p>{description}</p>}</div>
+  <slot />
+</header>
+<style>
+  .intro { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; flex-wrap:wrap; padding-block:clamp(54px,7vw,100px) clamp(36px,5vw,68px); }
+  h1 { font-size:clamp(3rem,6.3vw,5.8rem); letter-spacing:-.04em; font-weight:630; }
+  h1:lang(zh) { letter-spacing: -.015em; }
+  p { margin-top:20px; color:var(--muted); font-size:clamp(1rem,1.5vw,1.23rem); line-height:1.8; max-width:60ch; text-wrap:pretty; }
+</style>

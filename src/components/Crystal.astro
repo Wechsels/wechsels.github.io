@@ -1,0 +1,99 @@
+---
+import RotateCcw from '@lucide/astro/icons/rotate-ccw';
+import Move from '@lucide/astro/icons/move';
+import type { Lang } from '../config';
+interface Props { lang: Lang }
+const zh = Astro.props.lang === 'zh';
+const corners = Array.from({length:8}, (_,i)=>({
+  position:[i & 1, (i>>1) & 1, (i>>2) & 1], kind:'corner'
+}));
+const faces = [0,1,2].flatMap(axis=>[0,1].map(side=>({
+  position:[0,1,2].map(i=>i===axis ? side : .5), kind:'face'
+})));
+const lattices = {
+  sc: {
+    abbr:'SC', name:zh?'简单立方':'Simple cubic',
+    summary:zh?'只有顶点有格点。每个顶点由八个晶胞共享，八个顶点合计贡献一个格点。':'Only the corners carry lattice points. Each belongs to eight cells, so all eight corners together contribute one point.',
+    equivalent:1, equivalentFormula:'8 × ⅛ = 1', neighbors:'6', packingNumber:'52',
+    sites:corners
+  },
+  bcc: {
+    abbr:'BCC', name:zh?'体心立方':'Body-centred',
+    summary:zh?'立方体正中多了一个格点。它完全属于这个晶胞，离它最近的是八个顶点。':'The extra point at the centre belongs entirely to this cell. Its eight nearest neighbours sit at the corners.',
+    equivalent:2, equivalentFormula:'8 × ⅛ + 1 = 2', neighbors:'8', packingNumber:'68',
+    sites:[...corners, {position:[.5,.5,.5], kind:'body'}]
+  },
+  fcc: {
+    abbr:'FCC', name:zh?'面心立方':'Face-centred',
+    summary:zh?'六个面的中心各有一个格点，每个面由两个晶胞共享。六个面心合计贡献三个格点。':'Each of the six face centres is shared by two cells. Together they contribute three more points to the cell.',
+    equivalent:4, equivalentFormula:'8 × ⅛ + 6 × ½ = 4', neighbors:'12', packingNumber:'74',
+    sites:[...corners,...faces]
+  }
+};
+---
+<section class="crystal" data-crystal-root data-zh={zh?'1':'0'} aria-labelledby="model-title">
+  <h2 id="model-title">{zh?'立方晶胞':'Cubic unit cells'}</h2>
+  <div class="switcher" role="group" aria-label={zh?'选择点阵':'Select a lattice'}>
+    {Object.entries(lattices).map(([key,m])=><button data-lattice={key} aria-pressed={key==='sc'}>
+      {m.abbr}<small>{m.name}</small>
+    </button>)}
+  </div>
+  <div class="stage">
+    <div data-stage>
+      <canvas data-canvas tabindex="0" role="img" aria-label={zh?'三维晶胞，使用方向键旋转，Home 键复位':'Unit cell. Use arrow keys to rotate and Home to reset.'} aria-describedby="model-detail"></canvas>
+      <p data-canvas-error hidden>{zh?'当前浏览器无法显示交互模型。':'Interactive model unavailable.'}</p>
+      <noscript>{zh?'请启用 JavaScript 以旋转模型。':'Enable JavaScript to rotate the model.'}</noscript>
+    </div>
+    <div class="toolbar">
+      <span><Move size={16}/>{zh?'拖动或按方向键旋转':'Drag or use arrow keys'}</span>
+      <button data-reset><RotateCcw size={15}/>{zh?'复位':'Reset'}</button>
+    </div>
+  </div>
+  <div class="details" id="model-detail" aria-live="polite">
+    <p data-field="summary">{lattices.sc.summary}</p>
+    <dl>
+      <div><dt>{zh?'晶胞格点数':'Points per cell'}</dt><dd data-field="equivalentFormula">{lattices.sc.equivalentFormula}</dd></div>
+      <div><dt>{zh?'最近邻数':'Nearest neighbours'}</dt><dd data-field="neighbors">6</dd></div>
+      <div><dt>{zh?'硬球堆积率（约）':'Packing fraction (approx.)'}</dt><dd><span data-field="packingNumber">52</span>%</dd></div>
+    </dl>
+    <p class="note">{zh?'理想点阵教学模型。球体按比例缩小，橙色标记体心或面心位置。':'Ideal lattice model with spheres drawn smaller for clarity. Orange marks body or face centres.'}</p>
+  </div>
+  <script type="application/json" data-lattice-data is:inline set:html={JSON.stringify(lattices).replaceAll('<','\\u003c')} />
+</section>
+<script src="../scripts/crystal.ts"></script>
+<style>
+  .crystal {
+    display:grid; grid-template-columns:minmax(0, .95fr) minmax(0, 1.2fr);
+    grid-template-rows:auto auto 1fr; align-items:start; gap:24px 6%;
+    padding:clamp(26px,4vw,56px); background:color-mix(in srgb,var(--soft) 76%,#699ad2 9%); border-radius:var(--radius);
+  }
+  h2 { font-size:clamp(28px,3vw,40px); }
+  .switcher { display:grid; width:100%; grid-template-columns:repeat(3,1fr); padding:4px; border-radius:14px; background:color-mix(in srgb,var(--ink) 7%,transparent); }
+  .switcher button { font-size:15px; font-weight:650; line-height:1.4; min-height:58px; border-radius:11px; transition: background .2s; }
+  .switcher button[aria-pressed=true] { color:var(--accent); background:var(--paper); box-shadow:0 2px 6px #0c193511; }
+  .switcher small { display:block; font-size:12px; font-weight:500; margin-top:2px; }
+  .details { color:var(--muted); font-size:16px; line-height:1.8; }
+  .details > p:first-child { min-height:5.4em; }
+  dl { padding-block:14px; margin:10px 0 18px; border-block:1px solid color-mix(in srgb,var(--ink) 14%,transparent); }
+  dl div { display:flex; justify-content:space-between; align-items:center; gap:8px; padding-block:4px; }
+  dt { font-size:14px; }
+  dd { color:var(--ink); font-weight:570; font-variant-numeric:tabular-nums; }
+  .note { font-size:13px; }
+  .stage { grid-area:1/2/4/3; align-self:center; min-width:0; }
+  [data-stage] { position:relative; height:clamp(320px,33vw,436px); }
+  canvas { width:100%; height:100%; cursor:grab; touch-action:none; display:block; }
+  canvas:active { cursor:grabbing; }
+  .toolbar, .toolbar span, .toolbar button { display:flex; align-items:center; gap:8px; font-size:14px; }
+  .toolbar { justify-content:space-between; color:var(--muted); }
+  .toolbar button { color:var(--ink); min-height:44px; padding-inline:12px; }
+  .toolbar button:hover { color:var(--accent); }
+  @media(max-width:880px) {
+    .crystal { grid-template-columns:1fr; grid-template-rows:auto; gap:16px; padding:28px 20px; }
+    .stage { grid-area:auto; }
+    [data-stage] { height:clamp(258px,72vw,370px); }
+    .details > p:first-child { min-height:0; }
+    .toolbar span,.toolbar button { font-size:13px; }
+    .switcher small { font-size:11px; }
+  }
+  @media(max-width:380px) { .crystal { padding:24px 12px; } .switcher small { font-size:10px; } .toolbar button { padding-inline:3px; } }
+</style>

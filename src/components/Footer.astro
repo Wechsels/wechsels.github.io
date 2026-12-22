@@ -1,0 +1,33 @@
+---
+import ArrowUp from '@lucide/astro/icons/arrow-up';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import Rss from '@lucide/astro/icons/rss';
+import Brand from './Brand.astro';
+import { site, local, type Lang } from '../config';
+interface Props {lang: Lang}
+const { lang } = Astro.props;
+---
+<footer>
+  <div class="wrap">
+    <Brand {lang} />
+    <p>© {new Date().getUTCFullYear()} {site.author}</p>
+    <div class="links">
+      <a href={site.github}>GitHub <ArrowUpRight size={15}/></a>
+      <a href={`mailto:${site.email}`}>{lang==='zh' ? '联系我' : 'Email'} <ArrowUpRight size={15}/></a>
+      <a href={local(lang,'rss.xml')}><Rss size={14}/> RSS</a>
+      <a href="#main" class="icon-btn" aria-label={lang==='zh' ? '回到顶部' : 'Back to top'}><ArrowUp size={18}/></a>
+    </div>
+  </div>
+</footer>
+<style>
+  footer { border-top: 1px solid var(--line); padding: 42px 0; }
+  .wrap, .links, .links a { display: flex; align-items: center; }
+  .wrap { gap: 24px; }
+  p, .links { font-size: 14px; }
+  p { color: var(--muted); }
+  .links { margin-left: auto; gap: 26px; font-weight: 500; }
+  .links a { min-height: 42px; gap: 5px; }
+  .links a:hover { color:var(--accent); }
+  .icon-btn { border: 1px solid var(--line); justify-content: center; }
+  @media(max-width:720px) { .wrap { flex-wrap:wrap; gap: 20px 14px; justify-content:space-between; } .links { width: 100%; gap: 20px; } .icon-btn { margin-left: auto; } p { font-size:12px; } }
+</style>

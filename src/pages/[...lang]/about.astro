@@ -1,0 +1,61 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import { site, local, localizedPaths, type Lang } from '../../config';
+export const getStaticPaths = localizedPaths;
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === 'zh';
+const title = zh ? '关于我' : 'About';
+const description = zh ? '我是 He Yurui，关注材料的微观结构，也写一些帮自己省事的小工具。' : 'I’m He Yurui. I study the structure of materials and build small tools to make everyday work easier.';
+---
+<Layout {lang} {title} {description} cover="pine">
+  <div class="wrap">
+    <section class="hello">
+      <div>
+        <h1>{zh ? '你好，我是' : 'Hello, I’m'}<br/><em>{site.author}.</em></h1>
+        <p>{zh ? '我对材料里的微观结构感兴趣，也喜欢为日常工作写工具。在 GitHub 上，我用 Wechsels 这个名字。' : 'I’m interested in the atomic structure of materials. I also build tools for everyday work. On GitHub I go by Wechsels.'}</p>
+        <a class="text-link" href={'mailto:'+site.email}>{site.email} <ArrowUpRight size={18}/></a>
+      </div>
+      <figure><img src="/images/pine.webp" width="1672" height="941" alt={zh?'薄雾中层叠的松林':'Layers of pine forest in the mist'}/></figure>
+    </section>
+    <section class="detail">
+      <h2>{zh?'研究与兴趣':'Interests'}</h2>
+      <div>
+        <p>{zh?'读晶体结构时，我喜欢先把坐标换算成距离，再看局部配位。结构图里两颗挨在一起的原子，在空间里真的离得很近吗？研究页放了一个能转动的晶胞，可以换个角度看看。':'When I read a crystal structure, I start by turning coordinates into distances. Are two atoms that appear close in a drawing really neighbours? The model on my research page lets you change the viewing angle.'}</p>
+        <a class="text-link" href={local(lang,'research/')}>{zh?'查看研究笔记':'Research notes'} <ArrowRight size={17}/></a>
+      </div>
+    </section>
+    <section class="detail">
+      <h2>{zh?'项目经历':'Selected experience'}</h2>
+      <div>
+        <p>{zh?'我做过把手写字变成字体的工具，也为课程汇报整理过 LaTeX 模板和幻灯片检查脚本。后来，我把 Windows 软件更新时反复要做的几步操作，收进了名叫 SilentUpdate 的托盘工具。':'My projects include a tool for building a font from handwriting, a LaTeX template and a slide checker for presentations. SilentUpdate brings the routine work of updating Windows software into a tray app.'}</p>
+        <a class="text-link" href={local(lang,'projects/')}>{zh?'查看项目':'View projects'} <ArrowRight size={17}/></a>
+      </div>
+    </section>
+    <section class="detail">
+      <h2>{zh?'联系我':'Contact'}</h2>
+      <div class="contact">
+        <a class="text-link" href={'mailto:'+site.email}>{site.email} <ArrowUpRight size={17}/></a>
+        <a class="text-link" href={site.github}>GitHub · Wechsels <ArrowUpRight size={17}/></a>
+      </div>
+    </section>
+  </div>
+</Layout>
+<style>
+  .hello { display:grid; grid-template-columns:1fr 44%; align-items:center; gap:9%; margin:clamp(36px,6vw,82px) 0 var(--section); }
+  h1 { font-size:clamp(44px,5vw,76px); line-height:1.22; }
+  em { font:italic 1.32em/1.1 var(--serif); letter-spacing:-.03em; }
+  p { font-size:clamp(17px,1.4vw,20px); line-height:1.9; color:var(--muted); }
+  .hello p { margin:30px 0 14px; max-width:26em; }
+  figure { aspect-ratio: .94; border-radius:var(--radius); overflow:hidden; }
+  figure img { width:100%; height:100%; object-fit:cover; object-position:24% center; }
+  .detail { border-top:1px solid var(--line); display:grid; grid-template-columns:1fr 2fr; gap:32px; padding:54px 0; }
+  .detail .text-link { margin-top:16px; }
+  .detail:last-child { margin-bottom:60px; }
+  .contact { display:flex; flex-wrap:wrap; gap:12px 36px; }
+  .contact .text-link { margin-top:0; }
+  h2 { font-size:clamp(26px,2.2vw,32px); }
+  @media(max-width:720px) { .hello,.detail { grid-template-columns:1fr; gap:26px; } .hello { margin-top:56px; } figure { aspect-ratio:1.48; } .detail { padding-block:36px; gap:18px; } }
+</style>
